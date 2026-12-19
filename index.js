@@ -974,6 +974,20 @@ function injectParamsIntoWorkflow(workflow, promptText, finalSeed) {
     return workflow;
 }
 
+// Images attached to replies (attachToLastReply) would otherwise ride along to multimodal models as
+// inline attachments on every message. The chat handed to interceptors is a shallow copy, so replace
+// items and their extra - never mutate them, or the saved chat loses its images. Only "generated"
+// is dropped: uploads, captioned and api media are real attachments and still go through.
+globalThis.kazumaStripGeneratedImages = function (chat) {
+    for (let i = 0; i < chat.length; i++) {
+        const media = chat[i]?.extra?.media;
+        if (!Array.isArray(media) || !media.some(m => m?.source === "generated")) continue;
+        const kept = media.filter(m => m?.source !== "generated");
+        // Gallery mode only sends the image on screen, which may be one of ours; list sends every kept one.
+        chat[i] = { ...chat[i], extra: { ...chat[i].extra, media: kept, media_display: "list", media_index: 0 } };
+    }
+};
+
 async function onImageSwiped(data) {
     if (!extension_settings[extensionName].enabled) return;
     const { message, direction, element } = data;

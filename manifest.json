@@ -5,6 +5,7 @@
   "optional": [],
   "js": "index.js",
   "css": "style.css",
+  "generate_interceptor": "kazumaStripGeneratedImages",
   "author": "kazuma",
   "version": "1.0.0",
   "description": "Advanced ComfyUI integration with Auto-Gen, Swipe-to-Regenerate, Multi-LoRA support, and Custom Workflow management."
