@@ -162,8 +162,19 @@
 }
 
 /* Its own line under the controls - trigger words are prose, not a 60px number. */
-.kazuma-lora-edit .kz-trigger {
+.kazuma-lora-edit .kz-trigger-row {
     flex-basis: 100%;
+    display: flex;
+    gap: 6px;
+}
+
+.kazuma-lora-edit .kz-trigger {
+    flex: 1;
+    font-size: 12px;
+}
+
+.kazuma-lora-edit .kz-trigger-pos {
+    width: auto;
     font-size: 12px;
 }
 

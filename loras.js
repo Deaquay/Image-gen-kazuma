@@ -37,9 +37,12 @@ export function makeLora(name = '', weight = 1.0) {
  * not to one profile's use of it. Type it once and every profile that loads that LoRA gets it,
  * and swapping a row for a different file picks up the right words instead of the old ones.
  */
-export function collectLoraTriggers(loras, triggers) {
+export function collectLoraTriggers(loras, triggers, positions, where = 'end') {
     return (loras || [])
         .filter(l => l?.enabled && l.name)
+        // Some LoRAs are trained with the trigger leading the caption, some trailing. Same per-file
+        // storage as the words themselves; unset means end, the original behaviour.
+        .filter(l => (positions?.[l.name] || 'end') === where)
         .map(l => (triggers?.[l.name] || '').trim())
         .filter(Boolean)
         .join(', ');

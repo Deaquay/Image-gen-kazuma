@@ -87,9 +87,11 @@ const defaultSettings = {
     loras: [],
     // filename -> trigger words. Global, not per profile: see collectLoraTriggers.
     loraTriggers: {},
+    loraTriggerPos: {}, // filename -> 'start' | 'end', same keying as loraTriggers
     imgWidth: 1024,
     imgHeight: 1024,
     autoGenEnabled: false,
+    attachToLastReply: true,
     autoGenFreq: 1,
     customNegative: "bad quality, blurry, worst quality, low quality",
     customPositive: "",
@@ -188,6 +190,7 @@ async function loadSettings() {
     $("#kazuma_width").val(extension_settings[extensionName].imgWidth);
     $("#kazuma_height").val(extension_settings[extensionName].imgHeight);
     $("#kazuma_auto_enable").prop("checked", extension_settings[extensionName].autoGenEnabled);
+    $("#kazuma_attach_last").prop("checked", extension_settings[extensionName].attachToLastReply);
     $("#kazuma_auto_freq").val(extension_settings[extensionName].autoGenFreq);
 
     $("#kazuma_prompt_style").val(extension_settings[extensionName].promptStyle || "standard");
@@ -919,10 +922,14 @@ function injectParamsIntoWorkflow(workflow, promptText, finalSeed) {
     // Off / unconfigured slots on a classic LoraLoader still need a filename ComfyUI recognises.
     const loraFallback = loras.find(l => l.name)?.name || availableLoras[0] || "None";
 
-    // Triggers of the LoRAs that are on, then the profile-wide suffix, appended after whatever the
-    // model wrote. Toggling a LoRA carries its trigger words with it.
-    const extras = [collectLoraTriggers(loras, s.loraTriggers), (s.customPositive || "").trim()].filter(Boolean);
-    promptText = [promptText, ...extras].filter(Boolean).join(", ");
+    // Triggers of the LoRAs that are on go before or after whatever the model wrote (per LoRA), then
+    // the profile-wide suffix. Toggling a LoRA carries its trigger words with it.
+    promptText = [
+        collectLoraTriggers(loras, s.loraTriggers, s.loraTriggerPos, 'start'),
+        promptText,
+        collectLoraTriggers(loras, s.loraTriggers, s.loraTriggerPos, 'end'),
+        (s.customPositive || "").trim(),
+    ].filter(Boolean).join(", ");
     let seedInjected = false;
 
     for (const nodeId in workflow) {
@@ -975,8 +982,6 @@ async function onImageSwiped(data) {
 
     if (direction !== "right") return;
     if (settings && settings.image_overswipe !== "generate") return;
-    if (message.name !== "Image Gen Kazuma") return;
-
     const media = message.extra?.media || [];
     const idx = message.extra?.media_index || 0;
 
@@ -984,6 +989,8 @@ async function onImageSwiped(data) {
 
     const mediaObj = media[idx];
     if (!mediaObj || !mediaObj.title) return;
+    // Images can live on the AI reply itself now (attachToLastReply), not only on our own message.
+    if (message.name !== "Image Gen Kazuma" && mediaObj.source !== "generated") return;
 
     const prompt = mediaObj.title;
     toastr.info("New variation...", "Image Gen Kazuma");
@@ -1096,6 +1103,14 @@ async function insertImageToChat(dataUrl, promptText, target = null, originChatI
             return;
         }
 
+        // A message after the last reply takes away its swipe arrow (core only swipes chat[length-1]),
+        // so attach to that reply instead. Core keeps extra per swipe, so the image stays with this swipe.
+        const lastId = context.chat.length - 1;
+        const last = context.chat[lastId];
+        if (!target && extension_settings[extensionName].attachToLastReply && last && !last.is_user && !last.is_system) {
+            target = { message: last, element: $(`.mes[mesid="${lastId}"]`) };
+        }
+
         if (target && target.message) {
             if (!target.message.extra) target.message.extra = {};
             if (!target.message.extra.media) target.message.extra.media = [];
@@ -1186,6 +1201,7 @@ jQuery(async () => {
         $("#kazuma_url").on("input", (e) => { extension_settings[extensionName].comfyUrl = $(e.target).val(); saveSettingsDebounced(); });
         $("#kazuma_profile").on("change", (e) => { extension_settings[extensionName].connectionProfile = $(e.target).val(); saveSettingsDebounced(); });
         $("#kazuma_auto_enable").on("change", (e) => { extension_settings[extensionName].autoGenEnabled = $(e.target).prop("checked"); saveSettingsDebounced(); });
+        $("#kazuma_attach_last").on("change", (e) => { extension_settings[extensionName].attachToLastReply = $(e.target).prop("checked"); saveSettingsDebounced(); });
         $("#kazuma_auto_freq").on("input", (e) => { let v = parseInt($(e.target).val()); if(v<1)v=1; extension_settings[extensionName].autoGenFreq = v; saveSettingsDebounced(); });
 
         // The workflow now belongs to the active profile, so picking one just retargets that
@@ -1878,10 +1894,11 @@ async function openLoraManager() {
         <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
             <div class="menu_button lm-add"><i class="fa-solid fa-plus"></i> Add LoRA</div>
             <div class="menu_button lm-import" title="Pull the LoRAs hardcoded in this workflow's Power Lora Loader into the list"><i class="fa-solid fa-file-import"></i> Import from workflow</div>
+            <div class="menu_button lm-sort" title="Reorder the list by name. Numbered *lora2* placeholders follow list position, so they will point at different LoRAs afterwards."><i class="fa-solid fa-arrow-down-a-z"></i> Sort A-Z</div>
             <div class="menu_button lm-clear" title="Empty this profile's LoRA list"><i class="fa-solid fa-broom"></i> Remove all</div>
             <span class="lm-count opacity50p" style="font-size:12px;"></span>
         </div>
-        <small class="opacity50p">Only the LoRAs you pick live here - <b>Add LoRA</b> opens the full searchable list and takes as many as you tick at once. Min/max set that row's slider range, so a LoRA that only behaves between 0 and 0.4 gets a slider for exactly that. Off sends it at strength 0, which changes nothing in the image, and the row stays so you can flip it back. Click a name to swap it for a different file. <b>Trigger words</b> are appended to the prompt whenever that LoRA is on - they are stored against the filename, so you type them once and every profile using that LoRA gets them.</small>
+        <small class="opacity50p">Only the LoRAs you pick live here - <b>Add LoRA</b> opens the full searchable list and takes as many as you tick at once. Min/max set that row's slider range, so a LoRA that only behaves between 0 and 0.4 gets a slider for exactly that. Off sends it at strength 0, which changes nothing in the image, and the row stays so you can flip it back. Click a name to swap it for a different file. <b>Trigger words</b> are added to the prompt whenever that LoRA is on, at the start or the end as its dropdown says - they are stored against the filename, so you type them once and every profile using that LoRA gets them.</small>
     </div>
     `);
 
@@ -1904,7 +1921,13 @@ async function openLoraManager() {
                 <label class="kz-lbl">wt<input type="number" class="text_pole kz-wt" style="width:60px;"></label>
                 <div class="menu_button kz-up" title="Move up"><i class="fa-solid fa-arrow-up"></i></div>
                 <div class="menu_button kz-del" title="Remove"><i class="fa-solid fa-trash"></i></div>
-                <input type="text" class="text_pole kz-trigger" placeholder="Trigger words — added to the prompt while this LoRA is on">
+                <div class="kz-trigger-row">
+                    <input type="text" class="text_pole kz-trigger" placeholder="Trigger words — added to the prompt while this LoRA is on">
+                    <select class="text_pole kz-trigger-pos" title="Where the trigger words go: before the generated prompt, or after it">
+                        <option value="start">At start</option>
+                        <option value="end">At end</option>
+                    </select>
+                </div>
             </div>`);
 
             const missing = lora.name && availableLoras.length && !availableLoras.includes(lora.name);
@@ -1917,6 +1940,14 @@ async function openLoraManager() {
             $row.find('.kz-max').val(lora.max);
             $row.find('.kz-wt').attr({ min: lora.min, max: lora.max, step: LORA_STEP }).val(lora.weight);
             $row.find('.kz-trigger').val(s.loraTriggers?.[lora.name] || '').prop('disabled', !lora.name);
+            $row.find('.kz-trigger-pos').val(s.loraTriggerPos?.[lora.name] || 'end').prop('disabled', !lora.name)
+                .on('change', function () {
+                    if (!lora.name) return;
+                    s.loraTriggerPos = s.loraTriggerPos || {};
+                    if (this.value === 'start') s.loraTriggerPos[lora.name] = 'start';
+                    else delete s.loraTriggerPos[lora.name];
+                    saveSettingsDebounced();
+                });
 
             $row.find('.kz-trigger').on('input', function () {
                 if (!lora.name) return;
@@ -1984,6 +2015,17 @@ async function openLoraManager() {
         $rows.scrollTop($rows[0].scrollHeight);
     });
 
+    $content.find('.lm-sort').on('click', () => {
+        if (s.loras.length < 2) return;
+        if (!confirm("IF NOT USING POWER LORA LOADER:\n\n"
+            + "Numbered placeholders (*lora1*, *lora2*, ...) follow this list's order. "
+            + "Sorting changes which LoRA each one loads, and the old order can't be restored automatically.\n\n"
+            + "Sort the list A-Z?")) return;
+        s.loras.sort((a, b) =>
+            shortLoraName(a.name).localeCompare(shortLoraName(b.name), undefined, { numeric: true, sensitivity: 'base' }));
+        saveSettingsDebounced();
+        refresh();
+    });
     $content.find('.lm-clear').on('click', () => {
         if (!s.loras.length) return;
         if (!confirm(`Remove all ${s.loras.length} LoRAs from "${getActiveProfile()?.name || 'this profile'}"?`)) return;

@@ -197,6 +197,13 @@ import {
     assert.equal(collectLoraTriggers(loras, undefined), '', 'no map configured yet');
     assert.equal(collectLoraTriggers(undefined, triggers), '');
     assert.equal(collectLoraTriggers([{ name: '', enabled: true }], triggers), '', 'empty slot is skipped');
+
+    // Position: unset means end, so old settings keep their output.
+    const both = [{ name: 'a.safetensors', enabled: true }, { name: 'b.safetensors', enabled: true }];
+    const pos = { 'b.safetensors': 'start' };
+    assert.equal(collectLoraTriggers(both, triggers, pos, 'start'), 'ohwx dog');
+    assert.equal(collectLoraTriggers(both, triggers, pos, 'end'), 'lyra_v2, blue hair');
+    assert.equal(collectLoraTriggers(both, triggers, undefined, 'start'), '', 'no positions -> nothing at start');
 }
 
 // --- appearance moves from the profile to the character ---

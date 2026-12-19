@@ -36,7 +36,7 @@ So your prompt should be derived from, with highest authority first: last messag
 
 Write 150 to 300 words.
 
-Only prompt for 1 to 2 subjects at once to eliminate identity bleed. {{char}} is one, so max 1 other person with {{char}}.
+Only prompt for 1 to 3 subjects at once to eliminate identity bleed. {{char}} is one, so max 2 other persons with {{char}}.
 
 Start with the medium, then main subject and their appearance, other characters, background/environment/lighting/style/etc. (This is not a hard rule, use your judgement when to apply lighting and style info to separate subjects)
 
@@ -76,12 +76,15 @@ export const STYLE_CONSTRAINTS = {
     hyperreal: "The image is a hyperrealistic digital illustration.",
     hyperreal_glossy_studio: "The image is a hyperrealistic digital illustration, rendered with cinematic lighting and smooth, glossy textures. The overall style mimics a studio photograph with exaggerated realism, focusing on anatomical detail and sensual presentation.",
     hyperreal_sensual_glow: "A high-quality hyperrealistic digital illustration rendered in a sensual, intimate, and stylized visual style that emphasizes texture and luminosity. The style glows with a gradient of warm pinks and peach tones, creating a dreamy, radiant atmosphere. Subtle highlights and shadows define contours, and gives skin a smooth, almost glowing finish.",
+    real_studio_photo: "Realistic. Studio-quality photograph. Warm lighting, a soft glow, gentle shadows, a golden palette, and a serene atmosphere.",
+    semi_real_illu: "A digital semi-realistic illustration. Warm ambient light, crisp rim lighting highlights, soft shadows, polished, stylized finish",
 };
 
 export const PERSPECTIVES = {
     scene: "Describe the entire environment and atmosphere.",
     pov: "Describe the scene from the viewer's First Person Perspective in {{user}}'s current position, looking at the character ({{char}}). {{user}} is the viewer (write \"the viewer\" not \"me\"), so {{user}} is not visible except for hands, arms or body parts that would naturally be in frame. Start with \"First person perspective.\" verbatim. **NOTE: NEVER WRITE \"POV\"**",
     character: "Focus intensely on the character's ({{char}}'s) appearance and expression, ignoring background details.",
+    char_user_focus: "Focus intensely on {{char}}'s and {{user}}'s and other NPC's appearance and pose, ignoring background details (Prefer having the most active character from the last message as main subject, not necessarily {{char}}). Omit details that aren't visible to the camera—so don't describe breasts if the view is of her back for example. Try keeping it to 1-3 subjects to not make it confusing.",
 };
 
 /** Resolve a select value to its instruction text; "custom" uses the user's own wording. */

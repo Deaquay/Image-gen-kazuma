@@ -13,7 +13,7 @@ Image Gen Kazuma is a power-user extension designed to seamlessly bridge **Silly
 ### 🧠 Smart & Context-Aware
 *   **Smart Prompting Logic:** Three knobs shape the prompt the LLM writes — **Prompt Instructions** (the format: Booru tags for Pony/Illustrious, natural language for SDXL/qwen, expanded paragraphs for Krea), **Style Constraint** (photograph, 3D render, cartoon, anime, hyperrealistic) and **Camera Perspective**. Every one of them also takes **Custom...**, so the presets are worked examples rather than a menu you are stuck inside.
 *   **Image Profiles:** A profile is one workflow plus everything that has to travel with it — checkpoint, sampler, scheduler, steps/CFG/denoise/CLIP, resolution, positive and negative prompt and the whole LoRA list. Link a profile to characters (by avatar file, so two Lyras never collide), to groups, or to one specific chat, and it swaps itself in when you open them. Two profiles can share a workflow with completely different parameters.
-*   **LoRA Trigger Words:** Each LoRA carries its own trigger words, appended to the prompt only while that LoRA is switched on. Flip a LoRA on, generate, flip it off — the words come and go with it. They are stored against the filename, so you type them once and every profile using that LoRA gets them.
+*   **LoRA Trigger Words:** Each LoRA carries its own trigger words, added to the prompt only while that LoRA is switched on, at the start or the end depending on how that LoRA was trained (pick per LoRA, default end). Flip a LoRA on, generate, flip it off — the words come and go with it. They are stored against the filename, so you type them once and every profile using that LoRA gets them.
 *   **Positive Prompt Suffix:** Text appended to every prompt the LLM writes, next to the negative override in Image Parameters — a style tag or quality string you always want. It lives in the profile, so it follows the character it belongs to.
 *   **Diagnostic Mode:** Preview and edit the exact prompt the LLM generated before sending it to the image server.
 
@@ -165,7 +165,8 @@ under *General*.
     swap that row for a different file.
 *   Each row has its own slider range. A LoRA that only behaves between `0` and `0.4` gets a slider
     for exactly that, instead of a shared `-2 … 2` you have to aim inside of.
-*   Each row also takes **trigger words**, appended to the prompt while that LoRA is on. Turn the
+*   Each row also takes **trigger words**, added to the prompt while that LoRA is on, at the start
+    or the end as its dropdown says (default end). Turn the
     LoRA on for the messages that need it and off again afterwards; the words follow the toggle, so
     the prompt never mentions a character LoRA that isn't loaded. They are keyed by filename rather
     than stored in the profile, so a LoRA you use in five profiles is typed once.
@@ -173,6 +174,8 @@ under *General*.
     Off means strength `0`, and the row stays put so you can flip it back.
 *   **Import from workflow** lifts the LoRAs you hardcoded into a Power Lora Loader into the list,
     so they become toggles instead of JSON edits.
+*   **Sort A-Z** orders the list by name. It asks first: numbered `*lora2*` placeholders follow
+    list order, so sorting re-points them. With a Power Lora Loader order doesn't matter.
 *   The list belongs to the active **Image Profile**, so it follows the character or chat it is
     linked to.
 
@@ -198,7 +201,9 @@ Everything listed here is new in this fork; the rest of the extension is upstrea
 *   **Image Profiles.** Upstream remembered settings per workflow file. A profile is now its own thing — workflow, checkpoint, sampler, scheduler, all ten image params, negative prompt and the LoRA list — and can be linked to characters, groups or a single chat. Two profiles can share one workflow with different settings, which the old per-workflow store could not express. Old snapshots migrate automatically.
 *   **Unlimited LoRAs.** Upstream had four fixed slots; a fifth meant editing the workflow JSON. LoRAs are now a managed list with a searchable picker, per-LoRA slider ranges and on/off toggles. Point the first slot of an [rgthree-comfy](https://github.com/rgthree/rgthree-comfy) Power Lora Loader at `*lora*`/`*lorawt*` and the extension writes every configured LoRA into the node at generation time — that node is the one soft requirement this fork adds. Numbered `*lora2*` placeholders still drive classic `LoraLoader` chains without it.
 *   **Positive prompt suffix.** Upstream had a negative override and nothing on the positive side. The suffix is appended to whatever the LLM writes, and lives in the profile alongside the LoRA list.
-*   **Per-LoRA trigger words.** Upstream had nowhere to put them, so triggers went into the prompt by hand and had to be edited back out the moment the LoRA came off. Each LoRA now carries its own, appended only while it is on, keyed by filename so they are typed once and shared across profiles.
+*   **Per-LoRA trigger words.** Upstream had nowhere to put them, so triggers went into the prompt by hand and had to be edited back out the moment the LoRA came off. Each LoRA now carries its own, added only while it is on, keyed by filename so they are typed once and shared across profiles. A per-LoRA *At start / At end* choice puts them before or after the generated prompt, since some LoRAs are trained with the trigger leading the caption and some trailing it.
+*   **Sort A-Z in the LoRA manager.** Reorders the list by name, behind a confirmation, because numbered `*lora2*` placeholders follow list order. Power Lora Loader users can sort freely.
+*   **Attach to last reply** (on by default). New images go into the last AI reply's gallery instead of a separate message after it, so that reply stays the last message and keeps its swipe arrow. ST keeps media per swipe, so the image stays with the swipe it was made for. Swiping past the last image still generates a variation. Turn it off for the old separate-message behaviour.
 *   **Server-routed generation.** Requests to ComfyUI go through the SillyTavern server instead of your browser, so the URL resolves on the SillyTavern machine: no CORS flag, and ComfyUI never has to be reachable from your phone.
 *   **LoRA list server plugin.** Optional plugin under `server-plugin/` that fetches the LoRA list server-side, the one list SillyTavern has no proxy route for. Falls back to asking ComfyUI directly when it isn't mounted.
 *   **Compression format and quality.** Upstream hardcoded JPEG at 0.9; the toggle now reveals a JPEG/WebP select and a quality slider, and the saved extension is read back from the canvas so a browser that can't encode WebP doesn't leave a mislabeled file.
@@ -207,7 +212,8 @@ Everything listed here is new in this fork; the rest of the extension is upstrea
 *   **Include Tracker.** Optionally prepends the newest [SillyTavern-Tracker-Enhanced](https://github.com/kaldigo/SillyTavern-Tracker-Enhanced) tracker to the scene, which keeps clothing and similar details consistent. Soft dependency — read straight off the message.
 *   **AI Role selector.** The instruction was hardcoded to "Write an image generation prompt", which some models refuse outright. Pick *Prompt Engineer* (upstream behaviour) or *Scene Description Writer*.
 *   **Scheduler selection**, missing upstream entirely.
-*   **krea2 / krea2beta / krea2mini** prompt formats.
+*   **Krea 2** and **Krea 2/Anima** prompt formats, plus extra Style Constraint and Camera Perspective presets.
+*   **Editable prompt in the enlarged image view.** Click a generated image and its prompt becomes editable, with a **Regenerate with this prompt** button. The result is added to the same gallery, so tweaking a prompt no longer means generating from scratch.
 *   **Style Constraint selector.** Photograph, 3D render, cartoon, anime or hyperrealistic digital illustration, added as its own line in the instruction. Defaults to *None*, so existing profiles generate exactly as before.
 *   **Character Appearance override.** An optional per-character description of {{char}} that the prompt LLM must prefer over the character card. Upstream had no way to correct an interpretation you did not like short of editing the card itself. It is stored against the character's avatar rather than the image profile, so each character keeps its own and swapping restores it, groups included - the reply that triggers generation names the speaker, so their own text is preferred over the group's. Text written before this change is moved onto every character the owning profile was linked to; text on a profile linked to no character has nobody to belong to and is dropped.
 *   **Custom option on all three prompt knobs.** Prompt Instructions, Style Constraint and Camera Perspective each get a *Custom...* entry with its own text box. The presets are examples that work, not the only things you are allowed to want.
@@ -218,6 +224,7 @@ Everything listed here is new in this fork; the rest of the extension is upstrea
 **Fixed**
 *   A generation started in one chat could insert its image into whichever chat was open when it finished. The chat ID is pinned at the start and both write points bail if it changed (the image is still saved to disk).
 *   ComfyUI history polling had no exit except success — a prompt that never landed polled until the tab closed. Now capped at 20 minutes, with no overlapping polls.
+*   The image message inserted after a reply took that reply's swipe arrow away, since ST only swipes the last message. Fixed by *Attach to last reply* (above).
 *   Auto-gen fired on a character's greeting: ST tags those events `first_message` and the handler dropped that argument.
 *   Placeholders reached the model verbatim when using a Custom System Prompt Override, or when Include Character Information was unchecked.
 *   The format selector was labelled *Model Style* in the UI but reached the LLM as `Style Constraint:`, so a formatting rule was announced as an art-direction one. Both ends now say **Prompt Instructions**, and *Style Constraint* means what it says. *Extra Instructions* had the same split — it arrived as `Additional Req: , your text`, leading comma and all — and now matches its label and is omitted entirely when empty.

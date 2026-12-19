@@ -54,6 +54,11 @@
                     <input type="checkbox" id="kazuma_include_tracker" />
                 </label>
 
+                <label class="kazuma-row" title="Put new images on the last AI reply instead of a separate message after it, so that reply stays swipeable. The image belongs to that swipe.">
+                    <span><i class="fa-solid fa-paperclip"></i> Attach to last reply</span>
+                    <input type="checkbox" id="kazuma_attach_last" />
+                </label>
+
                 <label class="kazuma-row" title="Generate an image automatically after replies">
                     <span><i class="fa-solid fa-robot"></i> Auto-Generate</span>
                     <input type="checkbox" id="kazuma_auto_enable" />
@@ -133,6 +138,8 @@
                         <option value="hyperreal">Hyperrealistic Digital Illustration</option>
                         <option value="hyperreal_glossy_studio">Hyperrealistic Glossy Studio Photo</option>
                         <option value="hyperreal_sensual_glow">Hyperrealistic Sensual Glow</option>
+                        <option value="real_studio_photo">Photorealistic Studio Photograph</option>
+                        <option value="semi_real_illu">Semi-Realistic Illustration</option>
                         <option value="custom">Custom...</option>
                     </select>
                     <input type="text" id="kazuma_style_constraint_custom" class="text_pole" style="width:100%; margin-bottom:8px; display:none;" placeholder="e.g. The image is a watercolour painting.">
@@ -142,6 +149,7 @@
                         <option value="scene">Cinematic Scene (Environmental)</option>
                         <option value="pov">First Person (POV)</option>
                         <option value="character">Character Focus (Portrait)</option>
+                        <option value="char_user_focus">Character/NPC/User Focus (Scene)</option>
                         <option value="custom">Custom...</option>
                     </select>
                     <input type="text" id="kazuma_prompt_persp_custom" class="text_pole" style="width:100%; margin-bottom:8px; display:none;" placeholder="e.g. Describe the scene from a low angle, looking up.">
