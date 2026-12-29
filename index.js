@@ -1036,7 +1036,7 @@ async function runGeneration(baseUrl, workflow, positivePrompt, target) {
             body: JSON.stringify({
                 url: baseUrl,
                 // The endpoint forwards this string as the raw body, so it must be pre-stringified.
-                prompt: JSON.stringify({ prompt: workflow }),
+                prompt: JSON.stringify({ prompt: workflow, front: true }),
             }),
         });
         if (!res.ok) throw new Error(await res.text());
